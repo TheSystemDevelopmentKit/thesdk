@@ -7,9 +7,14 @@ import thesdk
 
 class IODict(dict):
     """Dictionary that automatically connects IOs instead of replacing them."""
+
     def __setitem__(self, key, value):
         # If both sides are IOs, perform connection instead of reassignment
-        if key in self and isinstance(self[key], thesdk.IO) and isinstance(value, thesdk.IO):
+        if (
+            key in self
+            and isinstance(self[key], thesdk.IO)
+            and isinstance(value, thesdk.IO)
+        ):
             self[key].connect(value)
         else:
             super().__setitem__(key, value)
@@ -37,7 +42,7 @@ class Bundle(metaclass=abc.ABCMeta):
         Members: dict, dict([])
 
         """
-        self.Members = IODict([])
+        self.Members = dict([])
 
     def new(self, **kwargs):
         """Parameters
@@ -57,3 +62,16 @@ class Bundle(metaclass=abc.ABCMeta):
 
     def __setstate__(self, state):
         self.__dict__.update(state)
+
+
+class IOBundle(Bundle):
+    """Bundle class IOs."""
+
+    def __init__(self, **kwargs):
+        """Attributes
+        ----------
+
+        Members: IODict, IODict([])
+
+        """
+        self.Members = IODict([])
