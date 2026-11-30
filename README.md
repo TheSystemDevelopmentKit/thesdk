@@ -1,6 +1,5 @@
-# Documentation
+# Documentation 
+Full documentaion can be found at
 
-Please see
-
-[https://thesystemdevelopmentkit.github.io/docs/thesdk/sections.html#thesdk](https://thesystemdevelopmentkit.github.io/docs/thesdk/sections.html#thesdk)
+[https://thesystemdevelopmentkit.github.io/docs/index.html](https://thesystemdevelopmentkit.github.io/docs/index.html)
 
