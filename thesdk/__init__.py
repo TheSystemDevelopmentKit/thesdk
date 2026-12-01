@@ -47,7 +47,7 @@ from datetime import datetime
 # Using this decorator requires that the class’s metaclass is ABCMeta or is
 # derived from it. A class that has a metaclass derived from ABCMeta cannot
 # be instantiated unless all of its abstract methods and properties are overridden.
-from thesdk.bundle import Bundle
+from thesdk.bundle import Bundle, IOBundle
 
 
 class thesdk(metaclass=abc.ABCMeta):
@@ -871,7 +871,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
     @property
     def IOS(self):
-        """Type: Bundle of IO's
+        """Type: IOBundle of IO's
 
         Property holding the IOS
 
@@ -883,7 +883,7 @@ class thesdk(metaclass=abc.ABCMeta):
         if hasattr(self, "_IOS"):
             return self._IOS
         else:
-            self._IOS = Bundle()
+            self._IOS = IOBundle()
         return self._IOS
 
     @IOS.setter
@@ -1114,7 +1114,10 @@ class thesdk(metaclass=abc.ABCMeta):
                 obj = pickle.load(f)
                 for name, val in obj.__dict__.items():
                     # For a bundle, assign the Data fields to preserve pointers
-                    if name == "_IOS" and type(val).__name__ == "Bundle":
+                    if name == "_IOS" and (
+                        type(val).__name__ == "Bundle"
+                        or type(val).__name__ == "IOBundle"
+                    ):
                         for ioname, ioval in val.Members.items():
                             self.print_log(
                                 type="D",
@@ -1193,6 +1196,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
 class _Data:
     """Helper class to store shared data and track connected IOs."""
+
     def __init__(self, value=None):
         self.value = value
         self.connections = set()
@@ -1203,7 +1207,6 @@ class IO(thesdk):
 
     The IOs of an entity must be defined as::
 
-        self.IOS=Bundle()
         self.IOS.Members['a']=IO()
 
     and referred to as::
@@ -1226,7 +1229,7 @@ class IO(thesdk):
 
         """
 
-        self._Data = _Data(kwargs.get('Data', None))
+        self._Data = _Data(kwargs.get("Data", None))
         self._Data.connections.add(self)
 
     @property
