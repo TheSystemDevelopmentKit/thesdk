@@ -44,7 +44,7 @@ from datetime import datetime
 # Using this decorator requires that the class’s metaclass is ABCMeta or is
 # derived from it. A class that has a metaclass derived from ABCMeta cannot
 # be instantiated unless all of its abstract methods and properties are overridden.
-from thesdk.bundle import Bundle
+from thesdk.bundle import Bundle, IOBundle
 
 
 class thesdk(metaclass=abc.ABCMeta):
@@ -870,7 +870,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
     @property
     def IOS(self):
-        """Type: Bundle of IO's
+        """Type: IOBundle of IO's
 
         Property holding the IOS
 
@@ -882,7 +882,7 @@ class thesdk(metaclass=abc.ABCMeta):
         if hasattr(self, "_IOS"):
             return self._IOS
         else:
-            self._IOS = Bundle()
+            self._IOS = IOBundle()
         return self._IOS
 
     @IOS.setter
@@ -1113,7 +1113,10 @@ class thesdk(metaclass=abc.ABCMeta):
                 obj = pickle.load(f)
                 for name, val in obj.__dict__.items():
                     # For a bundle, assign the Data fields to preserve pointers
-                    if name == "_IOS" and type(val).__name__ == "Bundle":
+                    if name == "_IOS" and (
+                        type(val).__name__ == "Bundle"
+                        or type(val).__name__ == "IOBundle"
+                    ):
                         for ioname, ioval in val.Members.items():
                             self.print_log(
                                 type="D",
@@ -1190,12 +1193,19 @@ class thesdk(metaclass=abc.ABCMeta):
                     val.remove()
 
 
+class _Data:
+    """Helper class to store shared data and track connected IOs."""
+
+    def __init__(self, value=None):
+        self.value = value
+        self.connections = set()
+
+
 class IO(thesdk):
     """TheSyDeKick IO class. Child of thesdk to utilize logging method.
 
     The IOs of an entity must be defined as::
 
-        self.IOS=Bundle()
         self.IOS.Members['a']=IO()
 
     and referred to as::
@@ -1218,37 +1228,33 @@ class IO(thesdk):
 
         """
 
-        self._Data = kwargs.get("Data", None)
+        self._Data = _Data(kwargs.get("Data", None))
+        self._Data.connections.add(self)
 
     @property
     def Data(self):
         """Data value of this IO"""
-        if hasattr(self, "_Data"):
-            return self._Data
-        else:
-            self._Data = None
-        return self._Data
+        return self._Data.value
 
     @Data.setter
     def Data(self, value):
-        self._Data = value
+        self._Data.value = value
 
-    @property
-    def data(self):
-        if hasattr(self, "_Data"):
-            return self._Data
-        else:
-            self._Data = None
+    def connect(self, other):
+        """Connect this IO to another IO so they share data."""
+        if not isinstance(other, IO):
+            raise TypeError("Can only connect IO to IO")
 
-        self.print_log(
-            type="O",
-            msg="IO attribute 'data' is obsoleted by attribute 'Data' Will be removed in release 1.4",
-        )
-        return self._Data
+        # Merge connection groups: all IOs will share the same _dataref
+        all_ios = self._Data.connections | other._Data.connections
 
-    @data.setter
-    def data(self, value):
-        self._Data = value
+        # Use one of the existing datarefs as the shared one
+        shared_ref = other._Data
+
+        # Update all IOs to point to the shared ref
+        for io in all_ios:
+            io._Data = shared_ref
+            shared_ref.connections.add(io)
 
     def __getstate__(self):
         return self.__dict__.copy()
