@@ -30,20 +30,21 @@ import re
 import abc
 from functools import reduce
 import multiprocessing
-
-import numpy as np
 import traceback
 import functools
 import contextlib as cl
 import pickle
 from datetime import datetime
 
+import numpy as np
+
 
 # Set 'must have methods' with abstractmethod
 # @abstractmethod
 # Using this decorator requires that the class’s metaclass is ABCMeta or is
 # derived from it. A class that has a metaclass derived from ABCMeta cannot
-# be instantiated unless all of its abstract methods and properties are overridden.
+# be instantiated unless all of its abstract methods and properties are
+# overridden.
 from thesdk.bundle import Bundle
 
 
@@ -70,7 +71,8 @@ class thesdk(metaclass=abc.ABCMeta):
        Override with initlog if you want something else
 
     global_parameters: list(str)
-       List of global parameters to be read to GLOBALS dictionary from CONFIGFILE
+       List of global parameters to be read to GLOBALS dictionary from
+       CONFIGFILE
 
     GLOBALS: dict
        Dictionary of global parameters, keys defined by global_parameters,
@@ -134,10 +136,10 @@ class thesdk(metaclass=abc.ABCMeta):
     GLOBALS = {}
     for name in global_parameters:
         with open(CONFIGFILE, "r") as fid:
-            global match
+            global match  # pylint: disable=W0601
             match = "(" + name + "=)(.*)"
             func_list = (
-                lambda s: re.sub(match, r"\2", s),
+                lambda s: re.sub(match, r"\2", s),  # pylint: disable=E0602
                 lambda s: re.sub(r'"', "", s),
                 lambda s: re.sub(r"\n", "", s),
             )
@@ -162,16 +164,18 @@ class thesdk(metaclass=abc.ABCMeta):
         if os.path.isfile(__class__.logfile):
             os.remove(__class__.logfile)
         typestr = "[INFO]"
-        # Colors for stdout prints
+        # Colors for stdout prints. Disable linter check for unused variable
+        # pylint: disable=W0612
         cend = "" if not cls.print_colors else "\33[0m"
-        cblack = "" if not cls.print_colors else "\33[30m"
-        cred = "" if not cls.print_colors else "\33[31m"
-        cgreen = "" if not cls.print_colors else "\33[32m"
-        cyellow = "" if not cls.print_colors else "\33[33m"
-        cblue = "" if not cls.print_colors else "\33[34m"
-        cviolet = "" if not cls.print_colors else "\33[35m"
-        cbeige = "" if not cls.print_colors else "\33[36m"
-        cwhite = "" if not cls.print_colors else "\33[37m"
+        cblack = "" if not cls.print_colors else "\33[30m"  # noqa: F841
+        cred = "" if not cls.print_colors else "\33[31m"  # noqa: F841
+        cgreen = "" if not cls.print_colors else "\33[32m"  # noqa: F841
+        cyellow = "" if not cls.print_colors else "\33[33m"  # noqa: F841
+        cblue = "" if not cls.print_colors else "\33[34m"  # noqa: F841
+        cviolet = "" if not cls.print_colors else "\33[35m"  # noqa: F841
+        cbeige = "" if not cls.print_colors else "\33[36m"  # noqa: F841
+        cwhite = "" if not cls.print_colors else "\33[37m"  # noqa: F841
+        # pylint: enable=W0612
         msg = "Default logfile override. Initialized logging in %s" % (
             __class__.logfile
         )
@@ -186,11 +190,11 @@ class thesdk(metaclass=abc.ABCMeta):
                 msg,
             )
         )
-        fid = open(__class__.logfile, "a")
-        fid.write(
-            "%s %s %s: %s\n"
-            % (time.strftime("%H:%M:%S"), typestr, __class__.__name__, msg)
-        )
+        with open(__class__.logfile, "a") as fid:
+            fid.write(
+                "%s %s %s: %s\n"
+                % (time.strftime("%H:%M:%S"), typestr, __class__.__name__, msg)
+            )
         fid.close()
 
     # Common properties
@@ -237,7 +241,9 @@ class thesdk(metaclass=abc.ABCMeta):
     def entitypath(self):
         """Path to entity. Extracted from the location of __init__.py file."""
         if not hasattr(self, "_entitypath"):
-            self._entitypath = os.path.dirname(os.path.dirname(self._classfile))
+            self._entitypath = os.path.dirname(
+                os.path.dirname(self._classfile)
+            )
         return self._entitypath
 
     # No setter, no deleter.
@@ -251,8 +257,8 @@ class thesdk(metaclass=abc.ABCMeta):
         """
         if not hasattr(self, "_model"):
             self.print_log(type="F", msg="You MUST set the simulation model.")
-        else:
-            return self._model
+            return None
+        return self._model
 
     @model.setter
     def model(self, val):
@@ -310,7 +316,7 @@ class thesdk(metaclass=abc.ABCMeta):
             name,
         )
         try:
-            if not (os.path.exists(self._simpath)):
+            if not os.path.exists(self._simpath):
                 os.makedirs(self._simpath)
                 self.print_log(type="I", msg="Creating %s" % self._simpath)
         except Exception:
@@ -318,7 +324,7 @@ class thesdk(metaclass=abc.ABCMeta):
         return self._simpath
 
     @simpath.setter
-    def simpath(self, val):
+    def simpath(self, val):  # pylint: disable=W0613
         self.print_log(
             type="F",
             msg="Setting simpath has no effect. Set 'simpathroot' instead.",
@@ -331,8 +337,9 @@ class thesdk(metaclass=abc.ABCMeta):
         True if LSFINTERACTIVE and LSFSUBMISSION global veriables are defined
         in TheSDK.config.
         """
-        if ("LSFINTERACTIVE" not in thesdk.GLOBALS.keys()) or (
-            "LSFSUBMISSION" not in thesdk.GLOBALS.keys()
+        # Checking 'if in Dict' checks if in keys of the dict
+        if ("LSFINTERACTIVE" not in thesdk.GLOBALS) or (
+            "LSFSUBMISSION" not in thesdk.GLOBALS
         ):
             self._has_lsf = False
         elif (not thesdk.GLOBALS["LSFINTERACTIVE"] == "") and (
@@ -406,7 +413,7 @@ class thesdk(metaclass=abc.ABCMeta):
         if len(arg) >= 2:
             self.parent = arg[0]
             # We wish to propagate this throughout the hierarchy
-            # TODO figure out way to set global parameters
+            # TODO figure out way to set global parameters pylint:disable=W0511
             self.copy_propval_verbosity = self.parent.copy_propval_verbosity
             self.proplist = arg[1]
             msg = "Propagating parent properties at %s from %s" % (
@@ -491,7 +498,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
         """
 
-        type = kwargs.get("type", "I")
+        msgtype = kwargs.get("type", "I")
         msg = kwargs.get("msg", "Print this to log")
 
         # Converting absolute file paths to relative file paths
@@ -500,16 +507,18 @@ class thesdk(metaclass=abc.ABCMeta):
             if hasattr(self, "parent"):
                 msg = msg.replace(self.parent.entitypath, ".")
 
-        # Colors for stdout prints
+        # Colors for stdout prints. Disable linter check for unused variable..
+        # pylint: disable=W0612
         cend = "" if not self.print_colors else "\33[0m"
-        cblack = "" if not self.print_colors else "\33[30m"
+        cblack = "" if not self.print_colors else "\33[30m"  # noqa: F841
         cred = "" if not self.print_colors else "\33[31m"
         cgreen = "" if not self.print_colors else "\33[32m"
         cyellow = "" if not self.print_colors else "\33[33m"
         cblue = "" if not self.print_colors else "\33[34m"
         cviolet = "" if not self.print_colors else "\33[35m"
-        cbeige = "" if not self.print_colors else "\33[36m"
-        cwhite = "" if not self.print_colors else "\33[37m"
+        cbeige = "" if not self.print_colors else "\33[36m"  # noqa: F841
+        cwhite = "" if not self.print_colors else "\33[37m"  # noqa: F841
+        # pylint: enable=W0612
 
         if not os.path.isfile(thesdk.logfile):
             typestr = "[INFO]"
@@ -525,14 +534,14 @@ class thesdk(metaclass=abc.ABCMeta):
                     initmsg,
                 )
             )
-            fid = open(thesdk.logfile, "a")
-            fid.write(
-                "%s %s thesdk: %s\n"
-                % (time.strftime("%H:%M:%S"), typestr, initmsg)
-            )
+            with open(thesdk.logfile, "a") as fid:
+                fid.write(
+                    "%s %s thesdk: %s\n"
+                    % (time.strftime("%H:%M:%S"), typestr, initmsg)
+                )
             fid.close()
 
-        if type == "D":
+        if msgtype == "D":
             if self.DEBUG:
                 typestr = "[DEBUG]"
                 if not self.supress_output:
@@ -548,19 +557,20 @@ class thesdk(metaclass=abc.ABCMeta):
                         )
                     )
                 if hasattr(self, "logfile"):
-                    fid = open(thesdk.logfile, "a")
-                    fid.write(
-                        "%s %s %s: %s\n"
-                        % (
-                            time.strftime("%H:%M:%S"),
-                            typestr,
-                            self.__class__.__name__,
-                            msg,
+                    with open(thesdk.logfile, "a") as fid:
+                        fid.write(
+                            "%s %s %s: %s\n"
+                            % (
+                                time.strftime("%H:%M:%S"),
+                                typestr,
+                                self.__class__.__name__,
+                                msg,
+                            )
                         )
-                    )
                     fid.close()
             return
-        elif type == "I":
+
+        if msgtype == "I":
             typestr = "[INFO]"
             if not self.supress_output:
                 print(
@@ -574,7 +584,7 @@ class thesdk(metaclass=abc.ABCMeta):
                         msg,
                     )
                 )
-        elif type == "W":
+        elif msgtype == "W":
             typestr = "[WARNING]"
             if not self.supress_output:
                 print(
@@ -588,7 +598,7 @@ class thesdk(metaclass=abc.ABCMeta):
                         msg,
                     )
                 )
-        elif type == "E":
+        elif msgtype == "E":
             typestr = "[ERROR]"
             if not self.supress_output:
                 print(
@@ -602,7 +612,7 @@ class thesdk(metaclass=abc.ABCMeta):
                         msg,
                     )
                 )
-        elif type == "O":
+        elif msgtype == "O":
             typestr = "[OBSOLETE]"
             if not self.supress_output:
                 print(
@@ -616,7 +626,7 @@ class thesdk(metaclass=abc.ABCMeta):
                         msg,
                     )
                 )
-        elif type == "F":
+        elif msgtype == "F":
             typestr = "[FATAL]"
             if not self.supress_output:
                 print(
@@ -634,11 +644,11 @@ class thesdk(metaclass=abc.ABCMeta):
                 "Quitting due to fatal error in %s" % (self.__class__.__name__)
             )
             if hasattr(self, "logfile"):
-                fid = open(thesdk.logfile, "a")
-                fid.write(
-                    "%s Quitting due to fatal error in %s.\n"
-                    % (time.strftime("%H:%M:%S"), self.__class__.__name__)
-                )
+                with open(thesdk.logfile, "a") as fid:
+                    fid.write(
+                        "%s Quitting due to fatal error in %s.\n"
+                        % (time.strftime("%H:%M:%S"), self.__class__.__name__)
+                    )
                 fid.close()
                 if self.par:
                     self.queue.put({})
@@ -664,19 +674,20 @@ class thesdk(metaclass=abc.ABCMeta):
 
         # If logfile set, print also there
         if hasattr(self, "logfile"):
-            fid = open(thesdk.logfile, "a")
-            fid.write(
-                "%s %s %s: %s\n"
-                % (
-                    time.strftime("%H:%M:%S"),
-                    typestr,
-                    self.__class__.__name__,
-                    msg,
+            with open(thesdk.logfile, "a") as fid:
+                fid.write(
+                    "%s %s %s: %s\n"
+                    % (
+                        time.strftime("%H:%M:%S"),
+                        typestr,
+                        self.__class__.__name__,
+                        msg,
+                    )
                 )
-            )
             fid.close()
 
-    def timer(func):
+    def timer(func):  # Can we have 'self' pylint: disable=E0213
+        # No escape check pylint: disable=W1401
         """Timer decorator
 
         Print execution time of member functions of classes inheriting
@@ -703,17 +714,24 @@ class thesdk(metaclass=abc.ABCMeta):
             42
 
         """
+        # pylint: enable=W1401
 
         @functools.wraps(func)
         def wrapper_timer(*args, **kwargs):
             start = time.perf_counter()
-            retval = func(*args, **kwargs)
+            retval = func(
+                *args, **kwargs
+            )  # Func is not callable pylint: disable=E1102
             stop = time.perf_counter()
             duration = stop - start
+            # Instance of 'thesdk' has no '__name__'
+            # pylint: disable=E1101
             args[0].print_log(
                 type="I",
                 msg="Finished '%s' in %.03f s." % (func.__name__, duration),
             )
+            # pylint: enable=E1101
+
             return retval
 
         return wrapper_timer
@@ -755,9 +773,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
         Property defines whether parallel run is intended or not"""
 
-        if hasattr(self, "_par"):
-            return self._par
-        else:
+        if not hasattr(self, "_par"):
             self._par = False
         return self._par
 
@@ -768,9 +784,7 @@ class thesdk(metaclass=abc.ABCMeta):
     @property
     def queue(self):
         """Property holding the queue for parallel run result"""
-        if hasattr(self, "_queue"):
-            return self._queue
-        else:
+        if not hasattr(self, "_queue"):
             self._queue = []
         return self._queue
 
@@ -879,9 +893,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
         """
 
-        if hasattr(self, "_IOS"):
-            return self._IOS
-        else:
+        if not hasattr(self, "_IOS"):
             self._IOS = Bundle()
         return self._IOS
 
@@ -902,9 +914,7 @@ class thesdk(metaclass=abc.ABCMeta):
 
         """
 
-        if hasattr(self, "_extracts"):
-            return self._extracts
-        else:
+        if not hasattr(self, "_extracts"):
             self._extracts = Bundle()
         return self._extracts
 
@@ -918,6 +928,8 @@ class thesdk(metaclass=abc.ABCMeta):
 
         List of strings containing the parameters of a netlist. List is populated by calling
         ecd_methods.get_params(). Empty if no parameters were found in the netlist.
+
+        [TODO] This creates a link to something (ecd_methods) that is not in open domain. Refine.
         """
         if not hasattr(self, "_netlist_params"):
             self._netlist_params = []
@@ -925,12 +937,13 @@ class thesdk(metaclass=abc.ABCMeta):
 
     @netlist_params.setter
     def netlist_params(self, value):
-        if isinstance(val, list):
+        if isinstance(value, list):
             self._netlist_params = value
         else:
             self.print_log(
                 type="W",
-                msg="Cannot set property netlist_params as type %s" % type(val),
+                msg="Cannot set property netlist_params as type %s"
+                % type(value),
             )
 
     @property
@@ -1075,9 +1088,8 @@ class thesdk(metaclass=abc.ABCMeta):
 
         This should be called after the simulation has finished.
         """
-        pathname = "%s/%s" % (self.statepath, self.runname)
         try:
-            if not (os.path.exists(self.statedir)):
+            if not os.path.exists(self.statedir):
                 os.makedirs(self.statedir)
         except Exception:
             self.print_log(type="E", msg="Failed to create %s" % self.statedir)
@@ -1094,7 +1106,7 @@ class thesdk(metaclass=abc.ABCMeta):
     def _read_state(self):
         """Read the entity state from a binary file."""
         self.runname = self.load_state
-        if self.runname == "latest" or self.runname == "last":
+        if self.runname in {"latest", "last"}:
             results = glob.glob(self.statepath + "/*")
             latest = max(results, key=os.path.getctime)
             self.runname = latest.split("/")[-1]
@@ -1223,9 +1235,7 @@ class IO(thesdk):
     @property
     def Data(self):
         """Data value of this IO"""
-        if hasattr(self, "_Data"):
-            return self._Data
-        else:
+        if not hasattr(self, "_Data"):
             self._Data = None
         return self._Data
 
@@ -1235,14 +1245,13 @@ class IO(thesdk):
 
     @property
     def data(self):
-        if hasattr(self, "_Data"):
-            return self._Data
-        else:
+        """IO attribute 'data' is obsoleted by attribute 'Data'."""
+        if not hasattr(self, "_Data"):
             self._Data = None
 
         self.print_log(
             type="O",
-            msg="IO attribute 'data' is obsoleted by attribute 'Data' Will be removed in release 1.4",
+            msg="IO attribute 'data' is obsoleted by attribute 'Data'. Will be removed in release 1.4",
         )
         return self._Data
 
