@@ -245,7 +245,7 @@ class thesdk(metaclass=abc.ABCMeta):
     def model(self):
         """Simulation model to be used
 
-        'py' |  'sv' |  'vhdl' |  'eldo' |  'spectre' | 'ngspice' | 'hw' | 'icarus' | 'ghdl' | 'verilator' | 'ads' | 'emx' | 'xcelium'
+        'py' |  'sv' |  'vhdl' |  'eldo' |  'spectre' | 'ngspice' | 'hw' | 'icarus' | 'ghdl' | 'verilator' | 'ads' | 'emx' | 'xcelium' | 'openems' | 'palace'
 
         """
         if not hasattr(self, "_model"):
@@ -269,6 +269,8 @@ class thesdk(metaclass=abc.ABCMeta):
             "ads",
             "emx",
             "xcelium",
+            "openems",
+            "palace",
         ]:
             self.print_log(
                 type="E", msg="Simulator model %s not supported." % (val)
